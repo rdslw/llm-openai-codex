@@ -13,7 +13,8 @@ LLM plugin for accessing ChatGPT/Codex-backed OpenAI models through the Response
 - Extra Responses API options are forwarded when LLM accepts them.
 - Missing `account_id` values are derived from OAuth JWT claims when possible.
 - Added `llm codex usage` showing current Codex plan usage.
-- Registers known hidden/fallback Codex models such as `gpt-5.3-codex-spark`.
+- Registers known fallback Codex models such as `gpt-6-astra`, in addition to
+  the models discovered from the Codex API.
 - Added OpenAI's server-side `web_search` tool via `-T WebSearch` (shared
   with LLM's built-in OpenAI models) or `-o web_search 1`.
 - Streams visible reasoning summaries and round-trips encrypted reasoning
@@ -119,16 +120,16 @@ Image attachments (`-a image.png`) are sent at low detail to limit token use.
 Select Fast mode with `-o service_tier fast` (an alias for `priority`):
 
 ```bash
-llm -m codex/gpt-5.5 -o service_tier fast "Review this code"
+llm -m codex/gpt-6.1-sol -o service_tier fast "Review this code"
 
 # Save Fast mode as the default for this model
-llm models options set codex/gpt-5.5 service_tier priority
+llm models options set codex/gpt-6.1-sol service_tier priority
 
 # Override the saved setting for one request with standard processing
-llm -m codex/gpt-5.5 -o service_tier default "Explain this function"
+llm -m codex/gpt-6.1-sol -o service_tier default "Explain this function"
 
 # Remove the saved default
-llm models options clear codex/gpt-5.5 service_tier
+llm models options clear codex/gpt-6.1-sol service_tier
 ```
 
 Fast mode requests faster processing of the same model at higher ChatGPT credit
