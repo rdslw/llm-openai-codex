@@ -166,6 +166,21 @@ encrypted reasoning items and echoes them back on later turns. The model keeps
 its chain of thought across tool calls and continued conversations
 (`llm -c`, `llm chat -c`).
 
+## Structured output
+
+`--schema` is sent as a non-strict JSON schema (`strict: false`), as LLM's
+built-in OpenAI models do. In this mode the backend does not require
+`additionalProperties: false` or each property in `required`, so schemas from
+LLM work as they are. The output is not guaranteed to match the schema.
+
+```bash
+llm -m codex/gpt-6-luna --schema 'name, age int' "Invent a dog"
+```
+
+With tools (`-T`, `--functions`), LLM 0.37 and later send the schema with each
+request of the tool chain, so the final answer also follows it. Earlier LLM
+versions send it only with the first request.
+
 ## Prompt caching
 
 The Codex backend reuses the cached prefix of an earlier prompt only for

@@ -1364,11 +1364,16 @@ class _SharedCodexResponses:
         if tool_defs:
             kwargs["tools"] = tool_defs
         if self.supports_schema and prompt.schema:
+            # Without "strict": False the backend validates the schema in
+            # strict mode and rejects LLM schemas, which do not set
+            # additionalProperties: false. LLM's own Responses models send
+            # the same.
             text["format"] = {
-                    "type": "json_schema",
-                    "name": "output",
-                    "schema": prompt.schema,
-                }
+                "type": "json_schema",
+                "name": "output",
+                "schema": prompt.schema,
+                "strict": False,
+            }
         if text:
             kwargs["text"] = text
 

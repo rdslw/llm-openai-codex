@@ -301,7 +301,26 @@ def test_build_kwargs_verbosity_and_schema():
     prompt.options = model.Options(verbosity="high")
     prompt.schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
     kwargs = model._build_kwargs(prompt)
-    assert kwargs["text"]["verbosity"] == "high"
+    assert kwargs["text"] == {
+        "verbosity": "high",
+        # The backend validates a schema without "strict" in strict mode.
+        "format": {
+            "type": "json_schema",
+            "name": "output",
+            "schema": prompt.schema,
+            "strict": False,
+        },
+    }
+
+
+def test_build_kwargs_schema_with_function_tool():
+    # A tool chain sends the schema with the tools on each request (LLM 0.37+).
+    model = CodexResponsesModel("gpt-5.4")
+    prompt = llm.Prompt(model=model, prompt="Hello")
+    prompt.schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
+    prompt.tools = [llm.Tool(name="my_tool", description="d")]
+    kwargs = model._build_kwargs(prompt)
+    assert kwargs["tools"][0]["name"] == "my_tool"
     assert kwargs["text"]["format"]["schema"] == prompt.schema
 
 
