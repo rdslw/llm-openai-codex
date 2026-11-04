@@ -154,6 +154,21 @@ USAGE_ATTRIBUTION = {
 }
 
 
+def without_none(value):
+    """Remove None values recursively from a model_dump() result.
+
+    SDK models dump each optional field that the fixture does not send as
+    None, and new SDK releases add such fields (openai 3.45.0 added
+    input_tokens_details.cache_write_tokens_details). Comparisons stay exact
+    for every key that has a value.
+    """
+    if isinstance(value, dict):
+        return {k: without_none(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [without_none(v) for v in value]
+    return value
+
+
 def sdk_completed_event(usage, prompt_cache_key=None):
     """A response.completed event parsed by the real SDK models."""
     from openai.types.responses import ResponseCompletedEvent
@@ -541,7 +556,7 @@ def test_cli_logs_cached_tokens_without_usage_attribution(fake_openai, monkeypat
     result = runner.invoke(cli, ["logs", "list", "--json", "-n", "1"])
     assert result.exit_code == 0, result.output
     [row] = json.loads(result.output)
-    assert row["response_json"]["usage"] == USAGE_WITH_CACHED_TOKENS
+    assert without_none(row["response_json"]["usage"]) == USAGE_WITH_CACHED_TOKENS
     assert row["response_json"]["prompt_cache_key"] == "big-doc"
     assert row["options_json"] == {"prompt_cache_key": "big-doc"}
     assert json.loads(row["token_details"]) == {
@@ -1275,7 +1290,7 @@ def test_handle_event_completed_drops_usage_attribution_from_sdk_event():
     assert "attribution" in event.response.usage.model_dump()
     response = RecordingResponse()
     assert model._handle_event(event, response, model._new_stream_state()) == []
-    assert response.response_json["usage"] == USAGE_WITH_CACHED_TOKENS
+    assert without_none(response.response_json["usage"]) == USAGE_WITH_CACHED_TOKENS
     assert response.usage == (
         5471,
         5,
