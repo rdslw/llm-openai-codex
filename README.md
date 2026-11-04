@@ -32,7 +32,8 @@ Install the plugin in the same environment as [LLM](https://llm.datasette.io/):
 llm install llm-openai-codex
 ```
 
-Requires LLM 0.34 or later and OpenAI Python SDK newer than 3.0.0, following
+Requires Python 3.11 or later (Python 3.10 users stay on 0.11.0), LLM 0.34 or
+later and OpenAI Python SDK newer than 3.0.0, following
 LLM's `httpx2` dependency stack. Installation resolves these dependencies
 automatically. The plugin uses the SDK's HTTP client; it does not require a
 separate `httpx` installation.

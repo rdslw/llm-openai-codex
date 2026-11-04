@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false  # run all matrix jobs — see every Python version that breaks
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
     - uses: actions/checkout@v7
     # setup-python must come before uv: uv's .venv uses the interpreter it
@@ -36,5 +36,37 @@ jobs:
     - name: Install dependencies
       run: uv sync --all-groups
     # OLD: python -m pytest
+    - name: Run tests
+      run: uv run pytest
+
+  # The lowest versions of the direct dependencies that pyproject.toml allows
+  # (llm, openai, pytest), on the oldest supported Python. Transitive
+  # dependencies resolve to their newest versions.
+  # Why: pip and uv do not upgrade an installed dependency that already
+  # satisfies a lower bound, so users can run the plugin on llm 0.34 or
+  # openai 3.1.0. The matrix above tests only the newest versions, so it
+  # cannot find code that uses an API newer than a lower bound. This job
+  # finds it; the fix is a higher lower bound or compatible code.
+  test-lowest:
+    runs-on: ubuntu-latest
+    # Set for the full job, not as a flag on uv sync: without it, uv run
+    # re-locks with the default (newest) resolution and gives no message,
+    # so the tests would run on the newest versions.
+    env:
+      UV_RESOLUTION: lowest-direct
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.11"
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v10.3.0
+      with:
+        enable-cache: true
+    - name: Install lowest direct dependencies
+      run: uv sync --all-groups
+    - name: Show resolved versions
+      run: uv pip list | grep -E '^(llm|openai|pytest) '
     - name: Run tests
       run: uv run pytest

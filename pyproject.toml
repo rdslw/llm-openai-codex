@@ -9,7 +9,7 @@ authors = [
     {name = "Radoslaw Stachowiak"},
 ]
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "llm>=0.34",
     "openai>3",
@@ -32,4 +32,5 @@ CI = "https://github.com/rdslw/llm-openai-codex/actions"
 codex = "llm_openai_codex"
 
 [dependency-groups]
-dev = ["pytest"]
+# The lower bound keeps the lowest-direct CI job from selecting pytest 2.0.
+dev = ["pytest>=8"]
