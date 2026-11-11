@@ -1191,6 +1191,40 @@ def test_handle_event_web_search_call_yields_server_executed_events():
     assert events[2].tool_name == "web_search"
 
 
+@pytest.mark.parametrize(
+    "action",
+    [
+        {"type": "open_page", "url": "https://github.com/astral-sh/uv"},
+        {
+            "type": "find_in_page",
+            "url": "https://github.com/astral-sh/uv",
+            "pattern": "pipx",
+        },
+    ],
+)
+def test_handle_event_web_search_page_actions_record_action(action):
+    # Live payload shapes: page opens arrive as web_search_call items
+    # without results.
+    model = CodexResponsesModel("gpt-5.4")
+    event = SimpleNamespace(
+        type="response.output_item.done",
+        item={
+            "type": "web_search_call",
+            "id": "ws_1",
+            "status": "completed",
+            "action": action,
+        },
+    )
+    response = RecordingResponse()
+    events = model._handle_event(event, response, model._new_stream_state())
+    assert response.tool_calls == []
+    assert [(e.type, e.chunk) for e in events] == [
+        ("tool_call_name", "web_search"),
+        ("tool_call_args", json.dumps(action)),
+        ("tool_result", "completed"),
+    ]
+
+
 def test_handle_event_completed_refreshes_web_search_events():
     model = CodexResponsesModel("gpt-5.4")
     state = model._new_stream_state()

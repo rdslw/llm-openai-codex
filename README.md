@@ -253,11 +253,13 @@ llm -m codex/gpt-5.6-luna -T 'WebSearch(allowed_domains=["python.org"], search_c
 index. Run `llm tools -m codex/gpt-5.6-luna` to see every constructor
 argument, including domain filters, user location, and image search.
 Conversations continued with `llm -c` restore the configured tool
-automatically. Searches are recorded in the conversation log as
-server-executed tool calls; when the final response payload carries more
-complete search data than the stream did, the recorded values are
-refreshed from it. Raw provider specifications also work, for server-side tools
-the plugin does not know about yet:
+automatically. The tool can also open a given URL, GitHub pages included.
+Searches, page opens and searches inside a page are recorded in the
+conversation log as server-executed `web_search` tool calls, with the action
+type `search`, `open_page` or `find_in_page` in the arguments; when the
+final response payload carries more complete search data than the stream
+did, the recorded values are refreshed from it. Raw provider specifications
+also work, for server-side tools the plugin does not know about yet:
 
 ```bash
 llm -m codex/gpt-5.6-luna -T 'ServerSideTool({"type": "web_search"})' "..."
