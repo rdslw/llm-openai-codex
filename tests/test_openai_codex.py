@@ -645,12 +645,19 @@ def test_execute_service_tier(fake_openai, async_, reject, model_name):
     import openai
 
     error_message = "The requested service tier is not available for this model"
+    # openai 3.60 reads request.headers, response.history and
+    # response.next_request to remove credentials from the error. A fake, not
+    # an httpx object: older SDK releases use httpx, newer ones httpx2.
     error = openai.BadRequestError(
         error_message,
         response=SimpleNamespace(
             status_code=400,
-            request=SimpleNamespace(method="POST", url="https://example.test/responses"),
+            request=SimpleNamespace(
+                method="POST", url="https://example.test/responses", headers={}
+            ),
             headers={},
+            history=[],
+            next_request=None,
         ),
         body={"error": {"message": error_message, "param": "service_tier"}},
     )
