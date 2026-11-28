@@ -1806,15 +1806,15 @@ def logout():
 
 @codex.command()
 def status():
-    "Show authentication status."
+    "Show authentication status; exit 1 when the credentials are not usable."
     click.echo(_version_line())
     try:
         auth = _resolve_auth()
         _ensure_account_id(auth.data, persist_path=None if auth.read_only else auth.path)
     except BorrowKeyError as e:
-        click.echo(str(e))
-        return
+        raise click.ClickException(str(e)) from None
     # Refresh like any token user, but still show the stored state on failure.
+    # The exit code is that of a prompt's credential step: 1 when it would fail.
     old_access_token = auth.tokens.get("access_token")
     refresh_error = None
     try:
@@ -1844,11 +1844,11 @@ def status():
     click.echo(f"access_token lifetime: {lifetime_text}")
     if tokens.get("access_token") != old_access_token:
         click.echo(f"Refreshed Codex auth at {auth.path}")
-    if refresh_error:
-        click.echo(str(refresh_error))
     # id_token exp intentionally not shown: id_token is OIDC identity-only
     # (consumed at sign-in for profile claims, never sent to APIs). Its
     # useful claims surface in the `Account:` line above.
+    if refresh_error:
+        raise click.ClickException(str(refresh_error))
 
 
 @codex.command()

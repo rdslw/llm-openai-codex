@@ -88,6 +88,12 @@ llm codex usage                  # show current Codex plan usage
 llm codex logout                 # delete local plugin-owned auth only
 ```
 
+`llm codex status` exits with 0 when the credentials are usable for a prompt. It exits with 1 when no auth is found, the auth file is invalid, a necessary refresh fails, or a non-refreshable token has expired. The stored state stays on stdout, and the error message goes to stderr:
+
+```bash
+llm codex status >/dev/null 2>&1 || llm codex login
+```
+
 ## Usage
 
 List available models:

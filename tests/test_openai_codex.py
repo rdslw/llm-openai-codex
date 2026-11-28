@@ -2085,8 +2085,7 @@ def test_codex_version_option():
 
 def test_status_starts_with_version_line(auth_file):
     result = CliRunner().invoke(codex, ["status"])
-    assert result.exit_code == 0
-    assert result.output.splitlines()[0] == VERSION_LINE
+    assert result.stdout.splitlines()[0] == VERSION_LINE
 
 
 def test_plugin_version_falls_back_when_not_installed(monkeypatch):
@@ -2114,19 +2113,40 @@ def test_sdk_user_agent_appends_plugin_token(monkeypatch, model_class, client_cl
     assert client.default_headers["ChatGPT-Account-ID"] == "acct"
 
 
-def test_status_missing_auth_exits_cleanly(auth_file):
+def test_status_missing_auth_exits_nonzero(auth_file):
     result = CliRunner().invoke(codex, ["status"])
-    assert result.exit_code == 0
-    assert AUTH_MISSING_MESSAGE in result.output
-    assert AUTH_RECOVERY_MESSAGE in result.output
-    assert "Plugin auth path:" in result.output
-    assert "Codex CLI auth path:" in result.output
+    assert result.exit_code == 1
+    assert result.stdout.splitlines() == [VERSION_LINE]
+    assert AUTH_MISSING_MESSAGE in result.stderr
+    assert AUTH_RECOVERY_MESSAGE in result.stderr
+    assert "Plugin auth path:" in result.stderr
+    assert "Codex CLI auth path:" in result.stderr
+
+
+def test_status_invalid_auth_file_exits_nonzero(auth_file):
+    auth_file.write_text("{not json")
+    result = CliRunner().invoke(codex, ["status"])
+    assert result.exit_code == 1
+    assert "Invalid JSON in auth file" in result.stderr
+    assert "Auth source:" not in result.stdout
+
+
+def test_status_missing_access_token_exits_nonzero(auth_file):
+    _write_auth(auth_file, {"auth_mode": "chatgpt", "tokens": {}})
+    result = CliRunner().invoke(codex, ["status"])
+    assert result.exit_code == 1
+    assert "Auth source: plugin-owned auth" in result.stdout
+    assert "does not contain an access token" in result.stderr
 
 
 def test_status_shows_plugin_auth_source(auth_file):
     _write_auth(
         auth_file,
-        {"auth_mode": "chatgpt", "login_type": "chatgpt", "tokens": {"access_token": "x"}},
+        {
+            "auth_mode": "chatgpt",
+            "login_type": "chatgpt",
+            "tokens": {"access_token": jwt({"exp": int(time.time()) + 86400})},
+        },
     )
 
     result = CliRunner().invoke(codex, ["status"])
@@ -2144,7 +2164,7 @@ def test_status_shows_codex_cli_fallback_source(auth_file, tmp_path, monkeypatch
             "auth_mode": "chatgpt",
             "login_type": "chatgpt",
             "tokens": {
-                "access_token": "access",
+                "access_token": jwt({"exp": int(time.time()) + 86400}),
                 "id_token": jwt({"chatgpt_account_id": "acct_cli"}),
             },
         },
@@ -2684,11 +2704,13 @@ def test_status_refresh_failure_still_shows_stored_auth(auth_file):
     ):
         result = CliRunner().invoke(codex, ["status"])
 
-    assert result.exit_code == 0
-    assert "Auth source: plugin-owned auth" in result.output
-    assert "refreshable: yes" in result.output
+    assert result.exit_code == 1
+    assert "Auth source: plugin-owned auth" in result.stdout
+    assert "refreshable: yes" in result.stdout
+    assert "access_token lifetime:" in result.stdout
     assert "Refreshed Codex auth" not in result.output
-    assert result.output.rstrip().endswith("Token refresh failed (HTTP 401): {}")
+    assert "Token refresh failed" not in result.stdout
+    assert result.stderr == "Error: Token refresh failed (HTTP 401): {}\n"
 
 
 def test_status_reports_expired_scp_snapshot_without_refresh(auth_file):
@@ -2704,10 +2726,12 @@ def test_status_reports_expired_scp_snapshot_without_refresh(auth_file):
     with patch("llm_openai_codex._refresh") as refresh:
         result = CliRunner().invoke(codex, ["status"])
 
-    assert result.exit_code == 0
+    assert result.exit_code == 1
     refresh.assert_not_called()
-    assert "refreshable: no" in result.output
-    assert "llm codex import --path HOST:" in result.output
+    assert "login_type: scp" in result.stdout
+    assert "refreshable: no" in result.stdout
+    assert "has expired" in result.stderr
+    assert "llm codex import --path HOST:" in result.stderr
 
 
 def test_unexpired_scp_snapshot_is_used_without_refresh(auth_file):
